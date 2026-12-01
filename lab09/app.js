@@ -19,7 +19,8 @@ import { fetchTrail, delay } from "./api.js";
    ---------------------------------------------------------------------- */
 
 export async function getTrailName(id) {
-
+    const trail = await fetchTrail(id);
+    return trail.name;
 }
 
 
@@ -39,7 +40,8 @@ export async function getTrailName(id) {
    ---------------------------------------------------------------------- */
 
 export async function getTrailNames(ids) {
-
+    const trails = await Promise.all(ids.map((id) => fetchTrail(id)));
+    return trails.map((t) => t.name);
 }
 
 
@@ -56,7 +58,11 @@ export async function getTrailNames(ids) {
    ---------------------------------------------------------------------- */
 
 export async function getTrailSafe(id) {
-
+    try {
+        return await fetchTrail(id);
+    } catch {
+        return null;
+    }
 }
 
 
@@ -74,7 +80,18 @@ export async function getTrailSafe(id) {
    ---------------------------------------------------------------------- */
 
 export async function loadSome(ids) {
+    const outcomes = await Promise.allSettled(ids.map((id) => fetchTrail(id)));
+    const loaded = [];
+    let failed = 0;
 
+    for (const result of outcomes) {
+        if (result.status === "fulfilled") {
+            loaded.push(result.value.name);
+        } else {
+            failed++;
+        }
+    }
+    return { loaded, failed };
 }
 
 
@@ -90,7 +107,10 @@ export async function loadSome(ids) {
    ---------------------------------------------------------------------- */
 
 export async function withTimeout(promise, ms) {
-
+    const timer = delay(ms).then(() => {
+        throw new Error("Timed out");
+    });
+    return Promise.race([promise, timer]);
 }
 
 
@@ -111,5 +131,8 @@ export async function withTimeout(promise, ms) {
    ---------------------------------------------------------------------- */
 
 export function uiState({ loading, error, items }) {
-
+    if (loading) return "loading";
+    if (error) return "error";
+    if (!items || items.length === 0) return "empty";
+    return "loaded";
 }
