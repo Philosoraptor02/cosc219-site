@@ -17,7 +17,7 @@
    ---------------------------------------------------------------------- */
 
 function jqLoadTrails(url) {
-
+   return $.getJSON(url).then((data) => data?.trails ?? []);
 }
 
 
@@ -35,7 +35,13 @@ function jqLoadTrails(url) {
    ---------------------------------------------------------------------- */
 
 function jqDescribeError(jqXHR, textStatus) {
-
+   if (jqXHR.status === 0) {
+      return "Could not reach the server. Check your connection.";
+   }
+   if (textStatus === "parsererror") {
+      return "The server sent something that was not JSON.";
+   }
+   return `Request failed: ${jqXHR.status} ${jqXHR.statusText}`;
 }
 
 
@@ -57,9 +63,21 @@ function jqDescribeError(jqXHR, textStatus) {
    ---------------------------------------------------------------------- */
 
 function jqRenderTrails(trails, $list) {
+   $list.empty();
 
+   trails.forEach((trail) => {
+      const $li = $("<li>").addClass("list-group-item");
+      const $name = $("<span>").addClass("fw-semibold").text(trail.name);
+      const $meta = $("<span>")
+         .addClass("text-body-secondary ms-2")
+         .text(`${trail.km} km · ${trail.rating}`);
+
+      $li.append($name, $meta);
+      $list.append($li);
+   });
+
+   return $list;
 }
-
 
 /* 4 â€” jqExists(selector)   â†’  true or false
 
@@ -75,5 +93,5 @@ function jqRenderTrails(trails, $list) {
    ---------------------------------------------------------------------- */
 
 function jqExists(selector) {
-
+   return $(selector).length > 0;
 }
